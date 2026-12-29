@@ -35,6 +35,10 @@ cd pilil-compose
 
 产物在 `app/build/outputs/apk/release/app-release.apk`（release 配置使用 debug 签名，仅用于本地调试）。
 
+## 发布包
+
+`release/PiliL-1.0.1-glass.apk` 是本改造的 release 构建（约 13.6MB，使用 debug 签名，仅用于本地调试与效果演示），对应源码即本仓库的 `pilil-compose/`，可按上面的命令自行重建。它是基于第三方客户端的技术演示产物，请勿分发或商用。
+
 ## 说明
 
 - 仓库只包含项目自有改造源码、Gradle 配置、路线对比文档与少量验证截图；原始 APK、反编译产物、构建缓存与大量过程截图均未纳入。

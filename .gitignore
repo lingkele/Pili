@@ -27,3 +27,7 @@ spike-webview-glass/
 output/
 .workbuddy/
 base*.apk
+
+# 交付包：显式纳入版本库（覆盖上面的 *.apk）
+!release/
+!release/*.apk
