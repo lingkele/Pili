@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#F3F3F7">
+<meta name="description" content="PiliL 哔哩轻 — 第三方哔哩哔哩客户端 · HyperOS 风格设计提案的可运行实现">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>PiliL 哔哩轻</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="stylesheet" href="./css/tokens.css">
+<link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- 01 发现 -->
+  <section class="screen" id="s-home" data-screen="home" aria-label="发现">
+    <div class="sb" data-sb></div>
+    <header class="home-head">
+      <button class="avatar avatar-sm av-green" type="button" data-nav="me" aria-label="我的">柴</button>
+      <nav class="seg" id="homeTabs" aria-label="分区" role="tablist"></nav>
+      <button class="icon-btn bell" type="button" id="bellBtn" aria-label="消息">
+        <span class="ico" data-icon="bell"></span><i class="bell-dot"></i>
+      </button>
+    </header>
+    <main class="scroll" id="homeScroll">
+      <div class="ptr" id="homePtr" aria-hidden="true"><span class="ptr-ring"></span><span class="ptr-t">下拉刷新</span></div>
+      <div class="vgrid" id="homeGrid"></div>
+      <div class="home-foot" id="homeFoot"></div>
+    </main>
+    <nav class="tabbar" data-tabbar="home"></nav>
+  </section>
+
+  <!-- 02 播放 -->
+  <section class="screen player" id="s-player" data-screen="player" aria-label="播放">
+    <div class="pstage" id="pstage">
+      <video id="video" class="pvideo" src="./assets/demo.mp4" poster="./assets/poster.jpg" playsinline preload="metadata"></video>
+      <div class="danmaku" id="danmaku" aria-hidden="true"></div>
+      <div class="pdim" id="pdim" aria-hidden="true"></div>
+      <div class="pfx" id="pfx" aria-hidden="true"></div>
+      <div class="ghud" id="ghud" aria-hidden="true">
+        <div class="gh-seek" id="ghSeek"><b>00:00</b><span>+00:00</span></div>
+        <div class="gh-vert" id="ghVert"><i></i><em id="ghVertLabel">音量</em></div>
+        <div class="gh-boost" id="ghBoost">3.0× 加速中</div>
+      </div>
+      <div class="pstate" id="pstageState" hidden>
+        <span class="pstate-spin" aria-hidden="true"></span>
+        <span class="pstate-t" id="pstageText">正在缓冲…</span>
+        <button class="pstate-retry" id="pstageRetry" type="button" hidden>重试</button>
+      </div>
+      <button class="pstage-exit" id="pstageExit" type="button" aria-label="退出全屏"><span class="ico" data-icon="x"></span></button>
+      <div class="sb sb-light" data-sb></div>
+      <div class="ptop" id="ptop">
+        <button class="vbtn glass" type="button" data-back aria-label="返回"><span class="ico" data-icon="back"></span></button>
+        <button class="vbtn glass" type="button" data-nav="home" aria-label="首页"><span class="ico" data-icon="home"></span></button>
+        <span class="grow"></span>
+        <button class="vbtn" type="button" data-act="cast" aria-label="投屏"><span class="ico" data-icon="cast"></span></button>
+        <button class="vbtn" type="button" data-act="pip" aria-label="小窗"><span class="ico" data-icon="pip"></span></button>
+        <button class="vbtn" type="button" data-act="quality" aria-label="清晰度"><span class="ico" data-icon="gear"></span></button>
+        <button class="vbtn" type="button" data-act="screenshot" aria-label="截屏"><span class="ico" data-icon="screen"></span></button>
+        <button class="vbtn" type="button" data-act="more" aria-label="更多"><span class="ico" data-icon="more"></span></button>
+      </div>
+      <div class="pbot">
+        <button class="pplay" type="button" id="playBtn" aria-label="暂停">
+          <span class="ico" data-icon="pause"></span>
+        </button>
+        <div class="ptime">
+          <b id="tCur">00:16</b>
+          <span id="tDur">38:46</span>
+        </div>
+        <span class="grow"></span>
+        <button class="vpill" type="button" data-act="cc" id="ccBtn">CC</button>
+        <button class="vpill" type="button" data-act="speed" id="speedBtn">1.0X</button>
+        <button class="vbtn glass" type="button" data-act="fullscreen" aria-label="全屏"><span class="ico" data-icon="expand"></span></button>
+      </div>
+      <div class="pprogress"><i id="pBar"></i></div>
+    </div>
+
+    <div class="ptabs" id="playerTabs">
+      <div class="seg ptabs-seg" role="tablist">
+        <button class="ptab on" type="button" data-ptab="intro" role="tab">简介</button>
+        <button class="ptab" type="button" data-ptab="comments" role="tab">评论 <em id="cmtCount">1237</em></button>
+      </div>
+      <span class="grow"></span>
+      <button class="send-dm" type="button" data-act="danmaku">点我发弹幕</button>
+      <button class="dm-add" type="button" data-act="danmaku" aria-label="发弹幕">弹</button>
+    </div>
+
+    <div class="scroll pscroll" id="playerScroll">
+      <div id="playerBody"></div>
+    </div>
+  </section>
+
+  <!-- 03 动态 -->
+  <section class="screen" id="s-feed" data-screen="feed" aria-label="动态">
+    <div class="sb" data-sb></div>
+    <header class="feed-head">
+      <span class="side"></span>
+      <nav class="seg" id="feedPills" aria-label="动态类型" role="tablist"></nav>
+      <button class="icon-btn" type="button" data-act="compose" aria-label="发布动态"><span class="ico" data-icon="pencil"></span></button>
+    </header>
+    <main class="scroll" id="feedScroll"><div id="feedBody"></div><div class="home-foot" id="feedFoot"></div></main>
+    <nav class="tabbar" data-tabbar="feed"></nav>
+  </section>
+
+  <!-- 04 搜索 -->
+  <section class="screen" id="s-search" data-screen="search" aria-label="搜索">
+    <div class="sb" data-sb></div>
+    <header class="search-head">
+      <button class="icon-btn" type="button" data-back aria-label="返回"><span class="ico" data-icon="back"></span></button>
+      <form class="sfield" id="searchForm" role="search">
+        <span class="ico" data-icon="search"></span>
+        <input id="searchInput" type="search" placeholder="机械臂" autocomplete="off" enterkeyhint="search" aria-label="搜索">
+      </form>
+      <button class="cancel" type="button" id="searchCancel">取消</button>
+    </header>
+    <main class="scroll" id="searchScroll">
+      <div id="searchBody"></div>
+    </main>
+  </section>
+
+  <!-- 05 我的 -->
+  <section class="screen" id="s-me" data-screen="me" aria-label="我的">
+    <div class="me-hero" aria-hidden="true">
+      <i class="me-hero-a"></i><i class="me-hero-b"></i><i class="me-hero-c"></i>
+    </div>
+    <div class="sb sb-light" data-sb></div>
+    <header class="me-bar">
+      <button class="glass-btn" type="button" data-act="settings" aria-label="设置"><span class="ico" data-icon="gear"></span></button>
+    </header>
+    <main class="scroll" id="meScroll"><div id="meBody"></div></main>
+    <nav class="tabbar" data-tabbar="me"></nav>
+  </section>
+
+  <!-- 06 设置 -->
+  <section class="screen" id="s-settings" data-screen="settings" aria-label="设置">
+    <div class="sb" data-sb></div>
+    <header class="sub-head">
+      <button class="icon-btn" type="button" id="settingsBack" aria-label="返回"><span class="ico" data-icon="back"></span></button>
+      <h1 class="sub-title">设置</h1>
+    </header>
+    <main class="scroll" id="settingsScroll"><div id="settingsBody"></div></main>
+  </section>
+
+  <div class="sheet-root" id="sheetRoot" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="./js/vendor/qrcode.js"></script>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

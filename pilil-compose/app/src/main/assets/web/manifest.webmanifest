@@ -1,0 +1,20 @@
+{
+  "name": "PiliL 哔哩轻",
+  "short_name": "PiliL",
+  "description": "第三方哔哩哔哩客户端 · 极简设计提案的可运行实现",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "categories": ["entertainment", "video"],
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

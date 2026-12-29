@@ -1,0 +1,29 @@
+# Android / Gradle
+*.apk
+*.ap_
+*.aab
+*.iml
+.gradle/
+build/
+local.properties
+.idea/
+.cxx/
+.externalNativeBuild/
+captures/
+.kotlin/
+*.keystore
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+*.swp
+
+# 本项目的本地过程产物（不纳入版本库）
+dist/
+shots/
+parsed/
+decompiled/
+spike-webview-glass/
+output/
+.workbuddy/
+base*.apk

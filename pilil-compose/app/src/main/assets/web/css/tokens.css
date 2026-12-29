@@ -1,0 +1,79 @@
+/* ============================================================
+   PiliL · Design tokens
+   参考 bdFun（HyperOS 4 风格）：浅灰画布 + 纯白卡片 + 粉色强调
+   ============================================================ */
+:root {
+  /* color */
+  --pink: #FF6699;
+  --pink-press: #F0528A;
+  --pink-soft: #FFECF3;
+  --pink-grad: linear-gradient(135deg, #FF8FB8 0%, #FF5C93 100%);
+  --blue: #3D9CF5;
+
+  --ink: #0F1013;
+  --ink-1: #26272B;
+  --ink-2: #6B6C74;
+  --ink-3: #9A9BA3;
+  --ink-4: #BFC0C7;
+
+  --line: #ECECF1;
+  --line-2: #E3E3EA;
+  --fill: #F0F0F5;
+  --surface: #F7F7FA;
+
+  --bg: #F3F3F7;      /* 页面画布：浅灰 */
+  --page: #F3F3F7;
+  --card: #FFFFFF;
+  --bg-board: #E9E9EF;
+  --white: #FFFFFF;
+  --dark: #101114;
+
+  /* radius — 卡片 18 / 封面 14 / 弹窗 26 / 按钮全圆 */
+  --r-cover: 14px;
+  --r-block: 18px;
+  --r-card: 20px;
+  --r-sheet: 26px;
+  --r-pill: 999px;
+
+  /* spacing */
+  --pad: 16px;
+  --gap: 12px;
+  --sb-h: 44px;
+  --nav-h: 0px;
+  --nav-off: 0px;
+  --tabbar-h: 76px;
+
+  /* type */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+          "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC",
+          "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+
+  --t-h1: 700 28px/36px var(--font);
+  --t-h2: 600 17px/24px var(--font);
+  --t-body: 500 13.5px/21px var(--font);
+  --t-meta: 500 11px/16px var(--font);
+
+  --ease: cubic-bezier(.32, .72, 0, 1);
+  --shadow-phone: 0 30px 70px rgba(16, 17, 20, .18), 0 2px 8px rgba(16, 17, 20, .08);
+  --shadow-card: 0 1px 2px rgba(16, 17, 20, .04);
+}
+
+html[data-theme="dark"] {
+  --ink: #F4F4F7;
+  --ink-1: #DCDCDF;
+  --ink-2: #9C9DA5;
+  --ink-3: #77787F;
+  --ink-4: #585961;
+
+  --line: #26262C;
+  --line-2: #2E2E36;
+  --fill: #24242B;
+  --surface: #1C1C22;
+
+  --bg: #0B0B0E;
+  --page: #0B0B0E;
+  --card: #17171C;
+  --bg-board: #08080A;
+  --pink-soft: #33151F;
+  color-scheme: dark;
+}
