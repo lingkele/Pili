@@ -35,8 +35,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -51,6 +55,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -735,6 +740,26 @@ private fun BoxScope.SearchTopBar(
         }
     }
     val fieldInteraction = remember { MutableInteractionSource() }
+    // TextFieldState 为唯一文本源：外部（热词/历史/取消）变化单向回灌，用户输入变化再回传 Web
+    val fieldState = rememberTextFieldState(query)
+    val latestQuery by rememberUpdatedState(query)
+    LaunchedEffect(query) {
+        if (fieldState.text.toString() != query) fieldState.setTextAndPlaceCursorAtEnd(query)
+    }
+    LaunchedEffect(fieldState) {
+        snapshotFlow { fieldState.text.toString() }.collect { text ->
+            if (text != latestQuery) onQueryChange(text)
+        }
+    }
+    val fieldDecorator = remember(fieldState, inkDim) {
+        object : TextFieldDecorator {
+            @Composable
+            override fun Decoration(innerTextField: @Composable () -> Unit) {
+                if (fieldState.text.isEmpty()) Text("机械臂", fontSize = 15.sp, color = inkDim)
+                innerTextField()
+            }
+        }
+    }
     Row(
         modifier = Modifier
             .align(Alignment.TopCenter)
@@ -773,20 +798,19 @@ private fun BoxScope.SearchTopBar(
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
                 BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
+                    state = fieldState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = TextStyle(fontSize = 15.sp, color = ink),
                     cursorBrush = SolidColor(Pink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onSubmit(query) }),
-                    decorationBox = { inner ->
-                        if (query.isEmpty()) Text("机械臂", fontSize = 15.sp, color = inkDim)
-                        inner()
+                    onKeyboardAction = KeyboardActionHandler { performDefaultAction ->
+                        onSubmit(fieldState.text.toString())
+                        performDefaultAction()
                     },
+                    decorator = fieldDecorator,
                 )
             }
-            if (query.isNotEmpty()) {
+            if (fieldState.text.isNotEmpty()) {
                 Box(
                     modifier = Modifier
                         .size(28.dp)
