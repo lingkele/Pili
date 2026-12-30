@@ -700,9 +700,12 @@ function updateTimeUI() {
   const cur = $('#tCur');
   const dur = $('#tDur');
   const bar = $('#pBar');
+  const thumb = $('#pThumb');
+  const pct = v.duration ? (v.currentTime / v.duration) * 100 : 0;
   if (cur) cur.textContent = clock(v.currentTime);
   if (dur) dur.textContent = clock(v.duration || 0);
-  if (bar) bar.style.width = `${v.duration ? (v.currentTime / v.duration) * 100 : 0}%`;
+  if (bar) bar.style.width = `${pct}%`;
+  if (thumb) thumb.style.left = `${pct}%`;
 }
 
 function clock(sec) {
@@ -1123,6 +1126,8 @@ function bindPlayer() {
         drag.t = t;
         const bar = $('#pBar');
         if (bar) bar.style.width = `${(t / dur) * 100}%`;
+        const thumb = $('#pThumb');
+        if (thumb) { thumb.style.transition = 'none'; thumb.style.left = `${(t / dur) * 100}%`; }
         const cur = $('#tCur');
         if (cur) cur.textContent = clock(t);
         if (hud.seekTime) hud.seekTime.textContent = clock(t);
@@ -1152,6 +1157,8 @@ function bindPlayer() {
         drag = null;
         prog.classList.remove('scrub');
         hudShow(hud.seek, false);
+        const th = $('#pThumb');
+        if (th) th.style.transition = '';
         if (v && isFinite(target)) {
           v.currentTime = target;
           updateTimeUI();

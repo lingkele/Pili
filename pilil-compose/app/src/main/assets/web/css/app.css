@@ -369,6 +369,7 @@ html[data-theme="dark"] .tab.on { color: var(--pink); }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
   background: rgba(6, 7, 10, .46); color: #fff;
   -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  pointer-events: none; /* 缓冲/失败遮罩不吞画面手势，只有重试按钮可点 */
 }
 .pstate[hidden] { display: none; }
 .pstate-spin {
@@ -382,6 +383,7 @@ html[data-theme="dark"] .tab.on { color: var(--pink); }
   min-width: 68px; height: 28px; padding: 0 15px; border-radius: 999px;
   border: .5px solid rgba(255,255,255,.58); background: rgba(255,255,255,.14);
   color: #fff; font-size: 11.5px; font-weight: 600;
+  pointer-events: auto;
 }
 .pstate-retry[hidden] { display: none; }
 .pstate-retry:active { transform: scale(.96); }
@@ -402,8 +404,7 @@ html[data-theme="dark"] .tab.on { color: var(--pink); }
 .pstage.stage-full .pvideo { object-fit: contain; }
 .pstage.stage-full .pstage-exit { display: flex; }
 .pstage.stage-full .ptop { top: 44px; padding-top: calc(env(safe-area-inset-top, 0px) + 2px); }
-.pstage.stage-full .pbot { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); padding-bottom: 0; }
-.pstage.stage-full .pprogress { bottom: env(safe-area-inset-bottom, 0px); }
+.pstage.stage-full .pbot { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); padding-bottom: 0; }
 body.in-full { overflow: hidden; }
 body.in-full .tabbar { display: none; }
 .danmaku { position: absolute; left: 0; right: 0; top: 50px; height: 118px; overflow: hidden; z-index: 2; pointer-events: none; }
@@ -431,19 +432,20 @@ html.native-sb .ptop { top: max(10px, env(safe-area-inset-top, 0px)); }
 .vbtn:active { opacity: .7; }
 .vbtn.on { color: var(--pink); }
 .pbot {
-  position: absolute; left: 14px; right: 14px; bottom: 10px; z-index: 6;
-  display: flex; align-items: center; gap: 10px; color: #fff;
+  position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 6;
+  display: flex; align-items: center; gap: 9px; color: #fff;
   pointer-events: none;
 }
-/* 只有真实按钮/时间块拦截触摸：行内空白与 .grow 让位给底部进度条热区和画面单击手势 */
+/* 只有真实按钮/时间块/进度条拦截触摸；行内空白让位给画面单击手势 */
 .pbot > :not(.grow) { pointer-events: auto; }
 .pplay { width: 26px; height: 26px; position: relative; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
 /* 播放键视觉 26px，点击热区扩到 ~42px */
 .pplay::after { content: ""; position: absolute; inset: -8px; }
 .pplay .ico { width: 20px; height: 20px; }
-.ptime { display: flex; flex-direction: column; line-height: 1; }
-.ptime b { font-size: 11.5px; font-weight: 600; letter-spacing: .4px; font-variant-numeric: tabular-nums; }
-.ptime span { margin-top: 3px; font-size: 9.5px; font-weight: 500; color: rgba(255,255,255,.62); letter-spacing: .3px; font-variant-numeric: tabular-nums; }
+.ptime { display: flex; align-items: baseline; gap: 2px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ptime b { font-size: 11.5px; font-weight: 600; letter-spacing: .2px; }
+.ptime span { font-size: 10.5px; font-weight: 500; color: rgba(255,255,255,.72); letter-spacing: .2px; }
+.ptime-sep { opacity: .6; margin: 0 1px; }
 .vpill {
   height: 20px; min-width: 26px; padding: 0 5px; border-radius: 5px;
   border: 1px solid rgba(255,255,255,.5); background: rgba(0,0,0,.16);
@@ -452,21 +454,43 @@ html.native-sb .ptop { top: max(10px, env(safe-area-inset-top, 0px)); }
   -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
 }
 .vpill.off { opacity: .45; }
-/* 进度条：视觉上仍是 2px 细线，但底部 22px 都是可点可拖的热区（见 player.js 的 .pprogress 指针处理） */
+/* B 站式进度条：嵌在控制行内的一条细线 + 小电视拖拽把手，已播放段粉色，右侧跟单行时间 */
 .pprogress {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 22px; z-index: 5;
-  display: flex; align-items: flex-end; cursor: pointer; touch-action: none;
+  position: relative; flex: 1 1 auto; min-width: 48px; height: 26px;
+  cursor: pointer; touch-action: none;
 }
 .pprogress::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-  background: rgba(255,255,255,.22);
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  height: 2px; border-radius: 2px; background: rgba(255,255,255,.30);
 }
-.pprogress i {
-  position: relative; display: block; height: 2px; width: 0;
-  background: var(--pink); transition: width .2s linear;
+.pprogress > i {
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  height: 2px; width: 0; border-radius: 2px; background: var(--pink);
+  transition: width .2s linear;
 }
-.pprogress.scrub::before, .pprogress.scrub i { height: 4px; }
-.pprogress.scrub i { transition: none; }
+.pthumb {
+  position: absolute; left: 0; top: 50%; transform: translate(-50%, -50%);
+  width: 20px; height: 16px; border-radius: 6px;
+  background: #111216; border: 1px solid rgba(255,102,153,.9);
+  box-shadow: 0 0 7px rgba(255,102,153,.45);
+  transition: left .2s linear, width .12s var(--ease), height .12s var(--ease);
+}
+.pthumb::before, .pthumb::after { /* 小电视触角 */
+  content: ""; position: absolute; top: -5px; width: 2px; height: 6px; border-radius: 1px; background: #111216;
+}
+.pthumb::before { left: 4px; transform: rotate(-32deg); }
+.pthumb::after { right: 4px; transform: rotate(32deg); }
+.pthumb > i { /* 白色小电视脸 */
+  position: absolute; inset: 3px 3px 2px; border-radius: 4px; background: #fff;
+}
+.pthumb > i::before, .pthumb > i::after { /* 两只眼睛 */
+  content: ""; position: absolute; top: 32%; width: 2px; height: 36%; border-radius: 1px; background: #111216;
+}
+.pthumb > i::before { left: 30%; }
+.pthumb > i::after { right: 30%; }
+.pprogress.scrub::before, .pprogress.scrub > i { height: 3px; }
+.pprogress.scrub > i, .pprogress.scrub .pthumb { transition: none; }
+.pprogress.scrub .pthumb { width: 24px; height: 19px; }
 
 .ptabs {
   flex: none; height: 52px; padding: 0 20px; display: flex; align-items: center; gap: 26px;
@@ -1561,6 +1585,8 @@ html[data-theme="dark"] .toast { background: rgba(48, 49, 56, .96); }
 .pstage.chrome-off .ptop,
 .pstage.chrome-off .pbot,
 .pstage.chrome-off .pprogress { opacity: 0; pointer-events: none; }
+/* 容器 pointer-events:none 不会自动关掉子元素的 auto，收起控制条时显式关掉 */
+.pstage.chrome-off .pbot > :not(.grow) { pointer-events: none; }
 .pstage .ptop, .pstage .pbot, .pstage .pprogress { transition: opacity .22s var(--ease); }
 /* ===== 交互层 2：回到顶部 / 长按菜单 / 卡片移除 ===== */
 .to-top {
