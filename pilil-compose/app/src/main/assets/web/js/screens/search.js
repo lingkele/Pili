@@ -17,10 +17,15 @@ let numPages = 1;
 let totalResults = 0;
 let loadingMore = false;
 
+function syncNative() {
+  try { window.PiliL?.setSearchField?.(query, false); } catch (e) {}
+}
+
 export function renderSearch(focus) {
   const input = $('#searchInput');
   input.value = query;
   paint();
+  syncNative();
   if (focus) setTimeout(() => {
     input.focus();
     const n = input.value.length;
@@ -32,6 +37,7 @@ export function setSearchQuery(q) {
   query = q;
   const input = $('#searchInput');
   if (input) input.value = q;
+  syncNative();
   run(true);
 }
 
@@ -189,8 +195,22 @@ export function bindSearch() {
   const input = $('#searchInput');
   const form = $('#searchForm');
   if (form) form.addEventListener('submit', e => e.preventDefault());
+  // Compose 玻璃搜索框通过这两个钩子驱动 Web 搜索逻辑（不回传原生，避免回环）
+  window.__piliSearchInput = q => {
+    query = q || '';
+    if (input) input.value = query;
+    if (!query.trim()) { results = []; error = ''; loading = false; clearTimeout(timer); paint(); return; }
+    run();
+  };
+  window.__piliSearchSubmit = q => {
+    query = (q || '').trim();
+    if (input) input.value = query;
+    if (query) { store.rememberSearch(query); run(true); }
+    syncNative();
+  };
   input.addEventListener('input', () => {
     query = input.value;
+    syncNative();
     if (!query.trim()) { results = []; error = ''; paint(); return; }
     run();
   });
@@ -199,6 +219,7 @@ export function bindSearch() {
       e.preventDefault();
       query = input.value.trim();
       if (query) { store.rememberSearch(query); run(true); }
+      syncNative();
       input.blur();
     }
   });
@@ -207,6 +228,7 @@ export function bindSearch() {
     results = [];
     error = '';
     input.value = '';
+    syncNative();
     input.blur();
     nav.back();
   });
@@ -215,6 +237,7 @@ export function bindSearch() {
     if (tryEl) {
       query = tryEl.dataset.try;
       input.value = query;
+      syncNative();
       run(true);
       return;
     }
@@ -222,6 +245,7 @@ export function bindSearch() {
     if (hist) {
       query = hist.dataset.hist;
       input.value = query;
+      syncNative();
       run(true);
       input.blur();
       return;

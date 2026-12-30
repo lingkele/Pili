@@ -1569,12 +1569,14 @@ html[data-theme="dark"] .toast { background: rgba(48, 49, 56, .96); }
 html.native-sb .screen:not(.player) > .scroll { padding-top: 56px; }
 /* 首页/动态：顶栏为 bdFun 64dp 满宽行（Progressive 材质），内容从其下方开始 */
 html.native-sb #s-home > .scroll,
-html.native-sb #s-feed > .scroll { padding-top: 64px; }
+html.native-sb #s-feed > .scroll,
+html.native-sb #s-search > .scroll { padding-top: 64px; }
 /* 设置页：为原生 ProgressiveTopBar 的 30sp 大标题留出空间（标题在内容流顶部） */
 html.native-sb #s-settings > .scroll { padding-top: 124px; }
-/* 底栏与首页顶栏的前景/玻璃均由 Compose 绘制，Web 侧隐藏对应 DOM */
+/* 底栏与顶栏的前景/玻璃均由 Compose 绘制，Web 侧隐藏对应 DOM */
 html.native-sb .tabbar { display: none !important; }
 html.native-sb #s-home > .home-head,
 html.native-sb #s-feed > .feed-head,
 html.native-sb #s-me > .me-bar,
+html.native-sb #s-search > .search-head,
 html.native-sb #s-settings > .sub-head { display: none !important; }

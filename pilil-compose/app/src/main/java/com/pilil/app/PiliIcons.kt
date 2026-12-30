@@ -52,6 +52,12 @@ object PiliIcons {
         IconPath("M15 5 8 12l7 7"),
     )
 
+    val Close: ImageVector = buildIcon(
+        "close",
+        IconPath("M6.5 6.5 17.5 17.5"),
+        IconPath("M17.5 6.5 6.5 17.5"),
+    )
+
     val Pencil: ImageVector = buildIcon(
         "pencil",
         IconPath("M4 20h4.2L20 8.2 15.8 4 4 15.8z"),

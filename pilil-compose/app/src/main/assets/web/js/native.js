@@ -71,6 +71,14 @@ export function initNativeStatusBar() {
     const n = Number(bridge.navBarHeight ? bridge.navBarHeight() : 0);
     if (n > 0) document.documentElement.style.setProperty('--nav-h', `${n}px`);
   } catch (e) {}
+  const pushSearchField = () => {
+    if (!bridge || typeof bridge.setSearchField !== 'function') return;
+    const input = document.getElementById('searchInput');
+    if (!input) return;
+    try {
+      bridge.setSearchField(input.value || '', document.activeElement === input);
+    } catch (e) {}
+  };
   const pushChrome = () => {
     if (!bridge || typeof bridge.setChromeState !== 'function') return;
     const screen = document.body && document.body.dataset.screen;
@@ -83,7 +91,11 @@ export function initNativeStatusBar() {
         fpill ? fpill.dataset.feed : '',
       );
     } catch (e) {}
+    pushSearchField();
   };
+  document.addEventListener('input', e => {
+    if (e.target && e.target.id === 'searchInput') pushSearchField();
+  }, true);
   const obs = new MutationObserver(() => { push(); pushChrome(); });
   obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   obs.observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });

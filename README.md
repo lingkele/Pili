@@ -6,12 +6,13 @@ PiliL 第三方客户端的 **Compose 真折射液态玻璃** 改造，以及首
 
 ## 主要特性
 
-- **真折射玻璃 chrome**：顶栏 / 悬浮底栏 / 搜索钮为独立 `hazeGlass` 节点，`HazeInputSharing.Always` 共享离屏层，静止时零帧重绘。
+- **真折射玻璃 chrome**：首页 / 动态 / 设置 / 我的 / 搜索顶栏与悬浮底栏、搜索钮均为独立 `hazeGlass` 节点，`HazeInputSharing.Always` 共享离屏层，静止时零帧重绘；搜索框支持 Compose 输入与 Web 热词/历史双向同步。
 - **物理按压反馈**：`PressInteraction` 驱动 `refractionMultiplier` 缩镜、跟随手指的凹坑高光、按下光斑与微缩。
 - **速度色散**：滚动速度经 `onScrollDelta` 回传并逐帧衰减，驱动 `chromaticAberrationStrength` 与 RGB 分光边缘。
 - **滚动收起底栏**：52dp ↔ 40dp、图标与玻璃圆同步缩放；指示器临界阻尼弹簧（stiffness 340）跟手到位。
 - **ProgressiveTopBar**：上方导航栏渐进材质，配合分段可拖动吸附、两端露字。
-- **增量分页**：首页推荐流用 `fresh_idx` 递增游标，动态页用 `offset` 游标，均为 `IntersectionObserver` 预加载 + 去重追加 + 收敛到底提示。
+- **增量分页**：首页推荐流用 `fresh_idx` 递增游标，动态页用 `offset` 游标，均为 `IntersectionObserver` 预加载 + 去重追加 + 收敛到底提示；动态页已在登录态下实测 10 页 200 条收敛。
+- **健壮性与体积**：Web 请求增加 12 秒超时兜底避免骨架屏永久挂起；release 关闭 `setWebContentsDebuggingEnabled`（仅 debug 开启）；内置演示视频压缩至 199KB。
 
 ## 工程结构
 
@@ -37,7 +38,7 @@ cd pilil-compose
 
 ## 发布包
 
-`release/PiliL-1.0.1-glass.apk` 是本改造的 release 构建（约 13.6MB，使用 debug 签名，仅用于本地调试与效果演示），对应源码即本仓库的 `pilil-compose/`，可按上面的命令自行重建。它是基于第三方客户端的技术演示产物，请勿分发或商用。
+`release/PiliL-1.0.1-glass.apk` 是本改造的 release 构建（10,360,235 字节 / 约 9.9MB，SHA-256 `7bb1f26c54a4e312ad63b8c5048ee68224050f50327d1a68e606cd2135df3314`，使用 debug 签名，仅用于本地调试与效果演示），对应源码即本仓库的 `pilil-compose/`，可按上面的命令自行重建。它是基于第三方客户端的技术演示产物，请勿分发或商用。
 
 ## 说明
 

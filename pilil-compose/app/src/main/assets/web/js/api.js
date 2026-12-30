@@ -12,8 +12,10 @@ async function get(path, params = {}, ttl = 0, force = false) {
   }
   let lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
     try {
-      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const err = new Error(data.error || `接口 ${path} 失败（${res.status}）`);
@@ -25,8 +27,10 @@ async function get(path, params = {}, ttl = 0, force = false) {
       return data;
     } catch (e) {
       lastErr = e;
-      // 4xx 是业务错误（如 -412 风控），重试没有意义；仅网络错误 / 5xx 重试
+      // 4xx 是业务错误（如 -412 风控），重试没有意义；仅网络错误 / 5xx / 超时重试
       if (attempt < 2 && (e.code == null || e.code >= 500)) { await sleep(300); continue; }
+    } finally {
+      clearTimeout(timer);
     }
   }
   throw lastErr;

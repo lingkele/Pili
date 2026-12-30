@@ -17,6 +17,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import org.json.JSONObject
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -44,6 +45,8 @@ class MainActivity : ComponentActivity() {
     private var chromeScreen by mutableStateOf("home")
     private var chromeHomeTab by mutableStateOf("推荐")
     private var chromeFeedTab by mutableStateOf("all")
+    private var searchQuery by mutableStateOf("")
+    private var searchFocused by mutableStateOf(false)
     private var bottomCollapsed by mutableStateOf(false)
     private val pageScrollTop = mutableIntStateOf(0)
     // 滚动能量 0..1：由滚动增量驱动，快速滑动时顶栏玻璃触发色散（速度色散棱镜）
@@ -80,12 +83,21 @@ class MainActivity : ComponentActivity() {
                 hazeState = hazeState,
                 statusBarHeightDp = statusBarHeight.intValue,
                 navBarHeightDp = navBarHeight.intValue,
-                topGlassVisible = !sbHidden && chromeScreen in setOf("home", "feed", "me", "settings"),
+                topGlassVisible = !sbHidden && chromeScreen in setOf("home", "feed", "me", "settings", "search"),
                 bottomGlassVisible = !navHidden && chromeScreen in setOf("home", "feed", "me"),
                 dark = darkTheme,
                 chromeScreen = chromeScreen,
                 chromeHomeTab = chromeHomeTab,
                 chromeFeedTab = chromeFeedTab,
+                searchQuery = searchQuery,
+                searchFocused = searchFocused,
+                onSearchQuery = { q ->
+                    searchQuery = q
+                    web?.evaluateJavascript("window.__piliSearchInput && window.__piliSearchInput(${JSONObject.quote(q)})", null)
+                },
+                onSearchSubmit = { q ->
+                    web?.evaluateJavascript("window.__piliSearchSubmit && window.__piliSearchSubmit(${JSONObject.quote(q)})", null)
+                },
                 bottomCollapsed = bottomCollapsed,
                 pageScrollTop = pageScrollTop,
                 scrollEnergy = scrollEnergy,
@@ -127,7 +139,8 @@ class MainActivity : ComponentActivity() {
         settings.allowContentAccess = false
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         settings.textZoom = 100
-        WebView.setWebContentsDebuggingEnabled(true)
+        // 仅 debug 构建开放 WebView 远程调试，避免 release 包暴露本地接口与登录态
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
@@ -331,6 +344,15 @@ class MainActivity : ComponentActivity() {
                 chromeScreen = screen
                 if (homeTab.isNotEmpty()) chromeHomeTab = homeTab
                 if (feedTab.isNotEmpty()) chromeFeedTab = feedTab
+            }
+        }
+
+        /** Web 侧搜索框内容变化（热词/历史/取消/清空）同步给 Compose 玻璃输入框 */
+        @JavascriptInterface
+        fun setSearchField(query: String, focused: Boolean) {
+            runOnUiThread {
+                if (searchQuery != query) searchQuery = query
+                if (searchFocused != focused) searchFocused = focused
             }
         }
 

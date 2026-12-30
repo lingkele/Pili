@@ -34,9 +34,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +68,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -119,6 +124,10 @@ fun PiliLGlassScreen(
     chromeScreen: String,
     chromeHomeTab: String,
     chromeFeedTab: String,
+    searchQuery: String,
+    searchFocused: Boolean,
+    onSearchQuery: (String) -> Unit,
+    onSearchSubmit: (String) -> Unit,
     bottomCollapsed: Boolean,
     pageScrollTop: State<Int>,
     scrollEnergy: State<Float>,
@@ -178,6 +187,19 @@ fun PiliLGlassScreen(
         if (topGlassVisible) {
             CompositionLocalProvider(LocalConfiguration provides themed) {
                 when (chromeScreen) {
+                    "search" -> SearchTopBar(
+                        hazeState = hazeState,
+                        statusBarHeightDp = statusBarHeightDp,
+                        dark = dark,
+                        ink = ink,
+                        inkDim = inkDim,
+                        edge = edge,
+                        query = searchQuery,
+                        focused = searchFocused,
+                        onQueryChange = onSearchQuery,
+                        onSubmit = onSearchSubmit,
+                        onAction = onAction,
+                    )
                     "settings" -> SettingsTopBar(
                         hazeState = hazeState,
                         statusBarHeightDp = statusBarHeightDp,
@@ -682,6 +704,112 @@ private fun BoxScope.PrismDispersionEdge(
                 )
             },
     )
+}
+
+/** 搜索页顶栏：返回 + 真实玻璃搜索框 + 取消，输入与提交经 JsBridge 同步 Web 搜索逻辑。 */
+@Composable
+private fun BoxScope.SearchTopBar(
+    hazeState: HazeState,
+    statusBarHeightDp: Int,
+    dark: Boolean,
+    ink: Color,
+    inkDim: Color,
+    edge: Color,
+    query: String,
+    focused: Boolean,
+    onQueryChange: (String) -> Unit,
+    onSubmit: (String) -> Unit,
+    onAction: (String) -> Unit,
+) {
+    val fieldShape = remember { ContinuousRoundedCornerShape(21.dp) }
+    val fieldStyle = remember(dark) {
+        GlassStyle.regular.then {
+            shape(fieldShape)
+            backgroundColor(if (dark) Color(0x45161822) else Color(0x8CFFFFFF))
+            interactionLightRadiusFraction(0.8f)
+            pressed {
+                refractionMultiplier(2f)
+                lightingIntensity(0.7f)
+                whitePointDelta(0.06f)
+            }
+        }
+    }
+    val fieldInteraction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = statusBarHeightDp.dp)
+            .fillMaxWidth()
+            .height(64.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlassCircleButton(
+            icon = PiliIcons.Back,
+            description = "返回",
+            ink = ink,
+            edge = edge,
+            hazeState = hazeState,
+            dark = dark,
+            onClick = { onAction("document.querySelector('#s-search [data-back]')?.click()") },
+        )
+        Spacer(Modifier.width(8.dp))
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(42.dp)
+                .clip(fieldShape)
+                .hazeGlass(
+                    input = HazeInput.Sources(state = hazeState),
+                    style = fieldStyle,
+                    performanceMode = HazePerformanceMode.Performance,
+                    interactionSource = fieldInteraction,
+                )
+                .border(1.dp, if (focused) Pink.copy(alpha = 0.65f) else edge, fieldShape)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(PiliIcons.Search, contentDescription = null, tint = inkDim, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.weight(1f)) {
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = TextStyle(fontSize = 15.sp, color = ink),
+                    cursorBrush = SolidColor(Pink),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSubmit(query) }),
+                    decorationBox = { inner ->
+                        if (query.isEmpty()) Text("机械臂", fontSize = 15.sp, color = inkDim)
+                        inner()
+                    },
+                )
+            }
+            if (query.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .pressFeedback(scaleDown = 0.9f) { onQueryChange("") },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(PiliIcons.Close, contentDescription = "清空", tint = inkDim, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .height(42.dp)
+                .pressFeedback(scaleDown = 0.92f, glow = true, glowTint = ink) {
+                    onAction("document.querySelector('#searchCancel')?.click()")
+                }
+                .padding(horizontal = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("取消", fontSize = 15.sp, color = ink, fontWeight = FontWeight.Medium)
+        }
+    }
 }
 
 /** 设置页 ProgressiveTopBar：大标题随内容滚动淡出模糊，顶栏玻璃与小标题随折叠进度淡入。 */
