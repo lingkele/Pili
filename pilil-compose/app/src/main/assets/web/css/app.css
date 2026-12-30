@@ -401,8 +401,9 @@ html[data-theme="dark"] .tab.on { color: var(--pink); }
 }
 .pstage.stage-full .pvideo { object-fit: contain; }
 .pstage.stage-full .pstage-exit { display: flex; }
-.pstage.stage-full .ptop { padding-top: calc(env(safe-area-inset-top, 0px) + 2px); }
-.pstage.stage-full .pbot { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+.pstage.stage-full .ptop { top: 44px; padding-top: calc(env(safe-area-inset-top, 0px) + 2px); }
+.pstage.stage-full .pbot { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); padding-bottom: 0; }
+.pstage.stage-full .pprogress { bottom: env(safe-area-inset-bottom, 0px); }
 body.in-full { overflow: hidden; }
 body.in-full .tabbar { display: none; }
 .danmaku { position: absolute; left: 0; right: 0; top: 50px; height: 118px; overflow: hidden; z-index: 2; pointer-events: none; }
@@ -415,9 +416,12 @@ body.in-full .tabbar { display: none; }
 .dm.dm-still { opacity: .94; will-change: auto; }
 .dm.dm-pink { color: #FFC9DC; }
 .ptop {
-  position: absolute; top: 44px; left: 0; right: 0; height: 40px; z-index: 4;
+  position: absolute; top: var(--sb-h); left: 0; right: 0; height: 40px; z-index: 4;
   display: flex; align-items: center; gap: 6px; padding: 0 10px; color: #fff;
 }
+/* 原生壳在播放页隐藏系统状态栏，顶栏贴近画面顶部（只保留刘海安全距离）；
+   纯 Web 预览时仍落在自绘状态栏之下，全屏时留出退出按钮那一行 */
+html.native-sb .ptop { top: max(10px, env(safe-area-inset-top, 0px)); }
 .ptop .vbtn { width: 34px; height: 34px; color: #fff; }
 .vbtn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -427,9 +431,12 @@ body.in-full .tabbar { display: none; }
 .vbtn:active { opacity: .7; }
 .vbtn.on { color: var(--pink); }
 .pbot {
-  position: absolute; left: 14px; right: 14px; bottom: 24px; z-index: 4;
+  position: absolute; left: 14px; right: 14px; bottom: 10px; z-index: 6;
   display: flex; align-items: center; gap: 10px; color: #fff;
+  pointer-events: none;
 }
+/* 只有真实按钮/时间块拦截触摸：行内空白与 .grow 让位给底部进度条热区和画面单击手势 */
+.pbot > :not(.grow) { pointer-events: auto; }
 .pplay { width: 26px; height: 26px; position: relative; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
 /* 播放键视觉 26px，点击热区扩到 ~42px */
 .pplay::after { content: ""; position: absolute; inset: -8px; }
