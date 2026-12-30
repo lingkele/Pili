@@ -666,8 +666,17 @@ public class Bili {
         return new JSONObject().put("bvid", jSONObject.optString("bvid")).put("aid", jSONObject.optLong("aid")).put("cid", jSONObject.optLong("cid")).put("title", jSONObject.optString("title")).put("cover", pic(jSONObject.optString("pic"))).put("desc", jSONObject.optString("desc")).put("duration", jSONObject.optLong("duration")).put("pubdate", jSONObject.optLong("pubdate")).put("owner", new JSONObject().put("name", jSONObjectOptJSONObject2.optString("name")).put("mid", jSONObjectOptJSONObject2.optLong("mid")).put("face", pic(jSONObjectOptJSONObject2.optString("face")))).put("stat", jSONObject2).put(str2, jSONArray);
     }
 
-    JSONObject playurl(String str, String str2) throws Exception {
-        JSONObject json = getJson("https://api.bilibili.com/x/player/playurl?bvid=" + enc(str) + "&cid=" + enc(str2) + "&qn=" + (hasLogin() ? 80 : 64) + "&fnval=0&fnver=0&fourk=1");
+    JSONObject playurl(String str, String str2, String str3) throws Exception {
+        // 允许客户端指定清晰度；缺省或非法值回退到登录态默认档（登录 1080P / 游客 720P）
+        int qn = hasLogin() ? 80 : 64;
+        if (str3 != null && !str3.isEmpty()) {
+            try {
+                int parsed = Integer.parseInt(str3);
+                if (parsed > 0) qn = parsed;
+            } catch (Exception unused) {
+            }
+        }
+        JSONObject json = getJson("https://api.bilibili.com/x/player/playurl?bvid=" + enc(str) + "&cid=" + enc(str2) + "&qn=" + qn + "&fnval=0&fnver=0&fourk=1");
         JSONObject jSONObjectOptJSONObject = json.optJSONObject("data");
         JSONArray jSONArrayOptJSONArray = jSONObjectOptJSONObject == null ? null : jSONObjectOptJSONObject.optJSONArray("durl");
         if (json.optInt("code", -1) != 0 || jSONArrayOptJSONArray == null || jSONArrayOptJSONArray.length() == 0) {
@@ -679,7 +688,11 @@ public class Bili {
         if (jSONArrayOptJSONArray2 == null) {
             jSONArrayOptJSONArray2 = new JSONArray();
         }
-        return jSONObjectPut.put("accept", jSONArrayOptJSONArray2).put("url", proxyStream(jSONObject.optString("url"))).put("size", jSONObject.optLong("size")).put("length", jSONObject.optLong("length")).put("login", hasLogin());
+        JSONArray jSONArrayAcceptQn = jSONObjectOptJSONObject.optJSONArray("accept_quality");
+        if (jSONArrayAcceptQn == null) {
+            jSONArrayAcceptQn = new JSONArray();
+        }
+        return jSONObjectPut.put("accept", jSONArrayOptJSONArray2).put("acceptQn", jSONArrayAcceptQn).put("url", proxyStream(jSONObject.optString("url"))).put("size", jSONObject.optLong("size")).put("length", jSONObject.optLong("length")).put("login", hasLogin());
     }
 
     JSONObject related(String str) throws Exception {

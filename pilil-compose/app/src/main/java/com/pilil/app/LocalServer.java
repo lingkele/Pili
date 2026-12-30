@@ -168,7 +168,7 @@ public class LocalServer implements Runnable {
                     jSONObjectHome = this.bili.view(nz(map.get("bvid"), ""));
                     break;
                 case "/api/playurl":
-                    jSONObjectHome = this.bili.playurl(nz(map.get("bvid"), ""), nz(map.get("cid"), ""));
+                    jSONObjectHome = this.bili.playurl(nz(map.get("bvid"), ""), nz(map.get("cid"), ""), nz(map.get("qn"), ""));
                     break;
                 case "/api/related":
                     jSONObjectHome = this.bili.related(nz(map.get("bvid"), ""));

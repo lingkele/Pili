@@ -46,7 +46,7 @@ export const api = {
   rank: (rid = 0, force = false) => get('rank', { rid }, 120_000, force),
   search: (q, page = 1) => get('search', { q, page }, 60_000),
   view: bvid => get('view', { bvid }, 60_000),
-  playurl: (bvid, cid, qn) => get('playurl', { bvid, cid, qn }, 30_000),
+  playurl: (bvid, cid, qn) => get('playurl', qn != null && qn !== '' ? { bvid, cid, qn } : { bvid, cid }, 30_000),
   related: bvid => get('related', { bvid }, 120_000),
   replies: (bvid, sort = 2, offset = '') => get('replies', offset ? { bvid, sort, offset } : { bvid, sort }, 30_000),
   replySub: (bvid, root, pn = 1) => get('reply/sub', { bvid, root, pn }, 60_000),

@@ -552,6 +552,16 @@ function paintShell() {
 }
 
 let gen = 0;
+let loadGuard = null;
+
+/** 首帧长时间未就绪时兜底报错，避免一直停在「正在缓冲…」 */
+function armLoadGuard(my, v, ms = 15000) {
+  clearTimeout(loadGuard);
+  loadGuard = setTimeout(() => {
+    if (my !== gen) return;
+    if (v.getAttribute('src') && v.readyState < 2) setStageState('err');
+  }, ms);
+}
 
 export function renderPlayer(id) {
   gen++;
@@ -577,6 +587,7 @@ function setStageState(kind) {
 
 function renderDemo(id) {
   const my = ++gen;
+  clearTimeout(loadGuard);
   data = { ...FEATURED, id: 'v-yn', dur: '38:46' };
   data.related = (FEATURED.related || []).map(k => RELATED[k]).filter(Boolean);
   data.commentsList = COMMENTS.map(c => ({ ...c, ch: (c.name || '?').slice(0, 1) }));
@@ -600,6 +611,7 @@ function renderDemo(id) {
 
 async function openReal(id) {
   const my = gen;
+  clearTimeout(loadGuard);
   data = blankVideo(id);
   const v = $('#video');
   v.pause();
@@ -630,7 +642,7 @@ async function openReal(id) {
     paintShell();
 
     try {
-      const p = await api.playurl(id, data.cid);
+      const p = await api.playurl(id, data.cid, preferredQn());
       if (my !== gen) return;
       data.accept = p.accept || [];
       data.acceptQn = p.acceptQn || [];
@@ -639,6 +651,7 @@ async function openReal(id) {
       v.poster = data.cover;
       v.load();
       restorePosition();
+      armLoadGuard(my, v);
       v.play().catch(() => { setStageState(null); syncPlayIcon(); });
     } catch (e) {
       if (my === gen) setStageState('err');
@@ -1105,9 +1118,10 @@ function bindPlayer() {
   });
   v.addEventListener('loadedmetadata', updateTimeUI);
   v.addEventListener('canplay', () => {
+    clearTimeout(loadGuard);
     if (v.readyState >= 2 && document.querySelector('.pstate')) setStageState(null);
   });
-  v.addEventListener('playing', () => setStageState(null));
+  v.addEventListener('playing', () => { clearTimeout(loadGuard); setStageState(null); });
   v.addEventListener('waiting', () => {
     if (v.getAttribute('src') && v.currentTime > 0.15) setStageState('load');
   });
@@ -1118,6 +1132,7 @@ function bindPlayer() {
     }, 1600);
   });
   v.addEventListener('error', () => {
+    clearTimeout(loadGuard);
     if (!data || !v.getAttribute('src')) return;
     setStageState('err');
   });
@@ -1273,21 +1288,34 @@ function playerAction(act) {
     items: [{ label: '不感兴趣' }, { label: '举报' }, { label: '复制链接', onPick: share }],
   });
   if (act === 'quality') {
-    const labels = (data && data.accept && data.accept.length)
-      ? data.accept
-      : ['1080P 高画质', '720P 高清', '480P 清晰', '360P 流畅'];
-    const qns = (data && data.acceptQn && data.acceptQn.length)
-      ? data.acceptQn
-      : [80, 64, 32, 16];
+    const pairs = qualityPairs();
     sheet({
       title: '清晰度',
-      items: labels.map((label, i) => ({
+      items: pairs.map(([qn, label]) => ({
         label,
-        active: !!(data && data.qn === qns[i]),
-        onPick: () => switchQuality(qns[i], labels[i]),
+        active: !!(data && data.qn === qn),
+        onPick: () => switchQuality(qn, label),
       })),
     });
   }
+}
+
+/* 设置里的「默认清晰度」映射为接口 qn；「自动」交给服务端按登录态给默认档 */
+function preferredQn() {
+  const q = (store.state.settings && store.state.settings.quality) || '自动';
+  if (q.startsWith('1080P')) return 80;
+  if (q.startsWith('720P')) return 64;
+  return '';
+}
+
+/* 清晰度档位：服务端 accept 与 acceptQn 已按同一顺序对齐；缺失时退回常用档位 */
+function qualityPairs() {
+  const labels = (data && data.accept) || [];
+  const qns = (data && data.acceptQn) || [];
+  if (labels.length && labels.length === qns.length) {
+    return labels.map((label, i) => [qns[i], label]);
+  }
+  return [[80, '1080P 高画质'], [64, '720P 高清'], [32, '480P 清晰'], [16, '360P 流畅']];
 }
 
 async function switchQuality(qn, label) {
@@ -1298,20 +1326,35 @@ async function switchQuality(qn, label) {
     return;
   }
   try {
+    const prevQn = data.qn;
+    const v = $('#video');
+    const prevSrc = v.getAttribute('src') || '';
     toast('正在切换 ' + label + '…');
     const p = await api.playurl(data.id, data.cid, qn);
-    const v = $('#video');
+    if (p.accept) data.accept = p.accept;
+    if (p.acceptQn) data.acceptQn = p.acceptQn;
+    data.qn = p.quality;
+    const actual = qualityPairs().find(([q]) => q === p.quality);
+    const shownLabel = actual ? actual[1] : label;
+    if (p.quality === prevQn && p.url === prevSrc) {
+      toast(p.quality === qn ? '当前已是 ' + shownLabel : '该视频最高支持 ' + shownLabel);
+      return;
+    }
     const t = v.currentTime;
-    v.src = p.url;
-    v.load();
+    const wasPaused = v.paused;
+    const speed = store.state.settings.speed || 1;
+    // 先挂监听再换源，避免元数据先于监听就绪
     v.addEventListener('loadedmetadata', () => {
       v.currentTime = t;
-      v.play().catch(() => {});
+      v.playbackRate = speed;
+      setStageState(null);
+      if (!wasPaused) v.play().catch(() => {});
     }, { once: true });
-    data.qn = p.quality;
-    store.state.settings.quality = label;
-    store.save();
-    toast('已切换到 ' + label);
+    setStageState('load');
+    v.src = p.url;
+    v.load();
+    armLoadGuard(gen, v);
+    toast('已切换到 ' + shownLabel);
   } catch (e) {
     toast('切换失败：' + e.message);
   }
