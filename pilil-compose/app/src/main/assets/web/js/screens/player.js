@@ -889,9 +889,11 @@ function bindPlayer() {
     flashFx(v.paused ? 'pause' : 'play');
   };
 
-  /* ---------- 画面手势：对齐 bdFun 的操作逻辑 ----------
-     单击 = 显隐控制条 · 双击 = 暂停/继续 · 长按 = 默认 3× 加速（长按中左右滑改倍速）
-     左右拖 = 拖动进度 · 竖拖左右半屏 = 亮度 / 音量 · 中央上/下滑 = 切换全屏 */
+  /* ---------- 画面手势 ----------
+     单击 = 显隐控制条（单击立即生效；暂停时始终保留控制条，避免定格后没有任何按钮）
+     双击 = 暂停/继续（暂停 → 显示控制条；继续播放 → 收起控制条）
+     长按 = 默认 3× 加速（长按中左右滑改倍速）；左右拖 = 拖动进度；
+     竖拖左右半屏 = 亮度 / 音量；中央上/下滑 = 切换全屏 */
   const clock = sec => {
     const n = Math.max(0, Math.round(Number(sec) || 0));
     return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
@@ -908,12 +910,11 @@ function bindPlayer() {
     };
     let brightness = 1;
     let longTimer = null;
-    let tapTimer = null;
-    let lastTap = 0;
-    let lastToggle = 0;
+    let lastTap = 0;     /* 上一次有效单击的时间戳，用于判定双击 */
     let hintShown = false;
     let suppressTap = false;
     let g = null;
+    const DOUBLE_TAP_MS = 350;
 
     const chrome = on => stage.classList.toggle('chrome-off', !on);
     const hudShow = (el, on, display = 'block') => { if (el) el.style.display = on ? display : 'none'; };
@@ -929,6 +930,8 @@ function bindPlayer() {
     const startBoost = () => {
       if (!v || !cfg().boost || v.paused) return false;
       g.pre = v.playbackRate || 1;
+      g.preChrome = stage.classList.contains('chrome-off');
+      lastTap = 0;
       v.playbackRate = Math.min(5, Math.max(1, Number(cfg().boostSpeed) || 3));
       /* 长按中左/右滑从「加速倍速」往下调，和 bdFun 的 boostSwipe 基准一致 */
       g.base = v.playbackRate;
@@ -943,22 +946,38 @@ function bindPlayer() {
     const endBoost = sess => {
       if (v) v.playbackRate = (sess && sess.pre) || 1;
       hudShow(hud.boost, false);
-      chrome(true);
+      /* 长按前控制条如果是收起的，松手后保持收起，不要强行弹出来 */
+      chrome(!(sess && sess.preChrome));
     };
     const stopLong = () => { clearTimeout(longTimer); longTimer = null; };
 
     const doToggle = () => {
-      const now = Date.now();
-      if (now - lastToggle < 400) return;
-      lastToggle = now;
+      if (!v) return;
       togglePlay();
+      syncPlayIcon();
+    };
+    /* 双击：暂停后必须留下控制条，续播后收起控制条（播放失败时保持控制条可见） */
+    const onDoubleTap = () => {
+      if (!v) return;
+      doToggle();
+      chrome(v.paused);
+    };
+    /* 单击：立即响应；播放中才允许把控制条收起，暂停时单击只负责把控制条叫回来 */
+    const onSingleTap = () => {
+      if (v && !v.paused) chrome(stage.classList.contains('chrome-off'));
+      else chrome(true);
+      if (!hintShown) {
+        hintShown = true;
+        toast('单击显隐控制条 · 双击暂停 · 长按加速');
+      }
     };
 
     const sideOf = (x, width) => {
       if (x > width * 0.34 && x < width * 0.66) return 'center';
       return x <= width * 0.34 ? 'left' : 'right';
     };
-    const usable = t => !(t && t.closest && t.closest('button, input, .ptop, .pbot, .pprogress, .pstate, .pstage-exit, .ghud'));
+    /* 只排除真正的控件；顶栏/底栏的空白处不再吞掉单击 */
+    const usable = t => !(t && t.closest && t.closest('button, input, .pprogress, .pstate, .ghud, .pstage-exit'));
 
     /* 手势的第一次 move 只负责进入模式，必须立刻按当前位移算一次，
        否则松手时 target / 亮度还是初始值（bdFun 里 ProgressController 也是随位移即时更新） */
@@ -985,7 +1004,7 @@ function bindPlayer() {
 
     stage.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (!usable(e.target)) return;
+      if (!usable(e.target)) { lastTap = 0; return; }
       const r = stage.getBoundingClientRect();
       if (!r.width) return;
       g = {
@@ -1022,6 +1041,7 @@ function bindPlayer() {
         if (Math.abs(dx) <= Math.abs(dy) && !cfg().gestures) return;
         stopLong();
         suppressTap = true;
+        lastTap = 0;
         if (Math.abs(dx) > Math.abs(dy)) {
           if (!v || !isFinite(v.duration) || !v.duration) return;
           g.mode = 'seek';
@@ -1074,27 +1094,72 @@ function bindPlayer() {
         haptic(8);
       }
       if (sess.mode) { hudReset(); return; }
-      /* 没拖动、没长按：按 bdFun 的节奏处理单击 / 双击 */
+      /* 没拖动、没长按：单击立即响应，350ms 内的第二击按双击处理 */
       if (suppressTap) return;
       const now = Date.now();
-      if (now - lastTap < 260) {
+      if (cfg().doubleTap && lastTap && now - lastTap < DOUBLE_TAP_MS) {
         lastTap = 0;
-        clearTimeout(tapTimer);
-        if (cfg().doubleTap) doToggle();
+        onDoubleTap();
         return;
       }
       lastTap = now;
-      clearTimeout(tapTimer);
-      tapTimer = setTimeout(() => {
-        chrome(stage.classList.contains('chrome-off'));
-        if (!hintShown) {
-          hintShown = true;
-          toast('单击显隐控制条 · 双击暂停 · 长按加速');
-        }
-      }, 260);
+      onSingleTap();
     };
     stage.addEventListener('pointerup', finishGesture);
     stage.addEventListener('pointercancel', finishGesture);
+
+    /* 进度条：视觉仍是细线，但整条底部 22px 都是热区，可点可拖；拖动时在中央 HUD 预览目标时间 */
+    const prog = $('.pprogress');
+    if (prog) {
+      let drag = null;
+      const ratioAt = x => {
+        const r = prog.getBoundingClientRect();
+        return r.width ? Math.min(1, Math.max(0, (x - r.left) / r.width)) : 0;
+      };
+      const preview = (target, base) => {
+        const dur = v.duration || 0;
+        if (!dur) return;
+        const t = Math.min(dur, Math.max(0, target));
+        drag.t = t;
+        const bar = $('#pBar');
+        if (bar) bar.style.width = `${(t / dur) * 100}%`;
+        const cur = $('#tCur');
+        if (cur) cur.textContent = clock(t);
+        if (hud.seekTime) hud.seekTime.textContent = clock(t);
+        if (hud.seekDelta) {
+          const d = Math.round(t - base);
+          hud.seekDelta.textContent = (d >= 0 ? '+' : '−') + clock(Math.abs(d));
+        }
+      };
+      prog.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (!v || !isFinite(v.duration) || !v.duration) return;
+        e.stopPropagation();
+        lastTap = 0;
+        drag = { id: e.pointerId, base: v.currentTime, t: v.currentTime };
+        try { prog.setPointerCapture(e.pointerId); } catch (err) { /* 老 WebView 忽略 */ }
+        prog.classList.add('scrub');
+        hudShow(hud.seek, true);
+        preview(ratioAt(e.clientX) * v.duration, drag.base);
+      });
+      prog.addEventListener('pointermove', e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        preview(ratioAt(e.clientX) * (v.duration || 0), drag.base);
+      });
+      const endDrag = e => {
+        if (!drag || (e && e.pointerId !== drag.id)) return;
+        const target = drag.t;
+        drag = null;
+        prog.classList.remove('scrub');
+        hudShow(hud.seek, false);
+        if (v && isFinite(target)) {
+          v.currentTime = target;
+          updateTimeUI();
+        }
+      };
+      prog.addEventListener('pointerup', endDrag);
+      prog.addEventListener('pointercancel', endDrag);
+    }
     chrome(true);
   }
   $('#playBtn').addEventListener('click', togglePlay);
@@ -1155,13 +1220,6 @@ function bindPlayer() {
       const rel = relatedOf()[0];
       if (rel) { toast('自动连播下一篇'); nav.openVideo(rel.id); }
     }
-  });
-
-  const prog = $('.pprogress');
-  if (prog) prog.addEventListener('click', e => {
-    const r = prog.getBoundingClientRect();
-    v.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (v.duration || 0);
-    updateTimeUI();
   });
 
   $('#ptop').addEventListener('click', e => {

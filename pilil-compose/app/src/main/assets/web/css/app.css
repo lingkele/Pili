@@ -427,10 +427,12 @@ body.in-full .tabbar { display: none; }
 .vbtn:active { opacity: .7; }
 .vbtn.on { color: var(--pink); }
 .pbot {
-  position: absolute; left: 14px; right: 14px; bottom: 12px; z-index: 4;
+  position: absolute; left: 14px; right: 14px; bottom: 24px; z-index: 4;
   display: flex; align-items: center; gap: 10px; color: #fff;
 }
-.pplay { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.pplay { width: 26px; height: 26px; position: relative; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+/* 播放键视觉 26px，点击热区扩到 ~42px */
+.pplay::after { content: ""; position: absolute; inset: -8px; }
 .pplay .ico { width: 20px; height: 20px; }
 .ptime { display: flex; flex-direction: column; line-height: 1; }
 .ptime b { font-size: 11.5px; font-weight: 600; letter-spacing: .4px; font-variant-numeric: tabular-nums; }
@@ -443,8 +445,21 @@ body.in-full .tabbar { display: none; }
   -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
 }
 .vpill.off { opacity: .45; }
-.pprogress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.22); z-index: 5; }
-.pprogress i { display: block; height: 100%; width: 0; background: var(--pink); transition: width .2s linear; }
+/* 进度条：视觉上仍是 2px 细线，但底部 22px 都是可点可拖的热区（见 player.js 的 .pprogress 指针处理） */
+.pprogress {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 22px; z-index: 5;
+  display: flex; align-items: flex-end; cursor: pointer; touch-action: none;
+}
+.pprogress::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: rgba(255,255,255,.22);
+}
+.pprogress i {
+  position: relative; display: block; height: 2px; width: 0;
+  background: var(--pink); transition: width .2s linear;
+}
+.pprogress.scrub::before, .pprogress.scrub i { height: 4px; }
+.pprogress.scrub i { transition: none; }
 
 .ptabs {
   flex: none; height: 52px; padding: 0 20px; display: flex; align-items: center; gap: 26px;
