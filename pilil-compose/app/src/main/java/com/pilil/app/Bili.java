@@ -463,21 +463,28 @@ public class Bili {
         }
     }
 
+    static String https(String str) {
+        if (str == null) {
+            return "";
+        }
+        if (str.startsWith("//")) {
+            return "https:" + str;
+        }
+        if (str.startsWith("http://")) {
+            return "https://" + str.substring(7);
+        }
+        return str;
+    }
+
     static String pic(String str) {
         if (str == null || str.isEmpty() || "null".equals(str)) {
             return "";
         }
-        if (str.startsWith("//")) {
-            str = "https:" + str;
-        }
-        return "/api/img?u=" + enc(str);
+        return "/api/img?u=" + enc(https(str));
     }
 
     static String proxyStream(String str) {
-        if (str.startsWith("//")) {
-            str = "https:" + str;
-        }
-        return "/api/stream?u=" + enc(str);
+        return "/api/stream?u=" + enc(https(str));
     }
 
     static String relTime(long j) {
