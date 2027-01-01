@@ -699,7 +699,18 @@ public class Bili {
         if (jSONArrayAcceptQn == null) {
             jSONArrayAcceptQn = new JSONArray();
         }
-        return jSONObjectPut.put("accept", jSONArrayOptJSONArray2).put("acceptQn", jSONArrayAcceptQn).put("url", proxyStream(jSONObject.optString("url"))).put("size", jSONObject.optLong("size")).put("length", jSONObject.optLong("length")).put("login", hasLogin());
+        // 保留上游已签名的备用线路，供播放页在主线路失败/超时时按序切换（不伪造 CDN 路由）
+        JSONArray backups = new JSONArray();
+        JSONArray backupUrls = jSONObject.optJSONArray("backup_url");
+        if (backupUrls != null) {
+            for (int i = 0; i < backupUrls.length(); i++) {
+                String backup = backupUrls.optString(i, "");
+                if (!backup.isEmpty()) {
+                    backups.put(proxyStream(backup));
+                }
+            }
+        }
+        return jSONObjectPut.put("accept", jSONArrayOptJSONArray2).put("acceptQn", jSONArrayAcceptQn).put("url", proxyStream(jSONObject.optString("url"))).put("backups", backups).put("size", jSONObject.optLong("size")).put("length", jSONObject.optLong("length")).put("login", hasLogin());
     }
 
     JSONObject related(String str) throws Exception {

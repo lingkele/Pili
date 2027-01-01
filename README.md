@@ -1,6 +1,6 @@
 # PiliL-Glass
 
-PiliL 第三方客户端的 **Compose 真折射液态玻璃** 改造，以及首页推荐流 / 动态页的增量分页。当前收口版本：`1.0.2-glass`。
+PiliL 第三方客户端的 **Compose 真折射液态玻璃** 改造，以及首页推荐流 / 动态页的增量分页。当前收口版本：`1.0.3-glass`。
 
 原生侧用 Jetpack Compose + [Haze 2.3.0](https://github.com/chrisbanes/haze) 绘制真实的折射玻璃顶栏与悬浮底栏；前端仍是原有的 WebView 混合架构（ES Module + CSS），不做重写。`hazeSource` 挂在 WebView 外层容器即可采样，不需要 Android 17 QPR2 的平台 backdrop。
 
@@ -15,6 +15,8 @@ PiliL 第三方客户端的 **Compose 真折射液态玻璃** 改造，以及首
 - **播放页交互**：单击立即显隐控制条、双击 350ms 暂停/继续；控制行内 B 站式细线进度条 + 小电视拖拽把手；清晰度切换、默认清晰度与首次缓冲超时兜底均已修复。
 - **健壮性与体积**：Web 请求增加 12 秒超时兜底避免骨架屏永久挂起；release 关闭 `setWebContentsDebuggingEnabled`（仅 debug 开启）；内置演示视频压缩至 199KB。
 - **明文流量收窄（1.0.2）**：移除全局 `usesCleartextTraffic`，改由 `res/xml/network_security_config.xml` 仅对 `127.0.0.1` / `localhost` 放行明文；`Bili.pic()` / `Bili.proxyStream()` 将上游 `http://` 与 `//` 地址统一升级为 `https://`，封面、头像与视频流均经 https 代理。
+- **显存按需释放（1.0.3）**：`hazeSource` 输入共享由 `Always` 调整为 `Auto`——多块玻璃同时采样时仍共享一次离屏渲染，播放页等无玻璃/单玻璃场景自动释放约 25–33 MiB 峰值显存。
+- **播放备线容错（1.0.3）**：`Bili.playurl()` 保留上游已签名的 `backup_url` 并经 `/api/stream` 归一化；主线路 `<video>` error 或 15 秒首帧超时时按序切换备线并保留播放进度，全部失败才显示错误态。
 
 ## 工程结构
 
@@ -27,7 +29,7 @@ verify/                       可复现回归脚本（15 个 CDP 脚本 + README
 docs/
   PiliL真折射液态玻璃路线AB对比.docx   路线 A/B 决策文档 + 第九章「收口时的最终状态」
   screenshots/               关键验证截图（指示器修复、触底提示、排行榜到底）
-release/                      当前版本交付包（PiliL-1.0.2-glass.apk）
+release/                      当前版本交付包（PiliL-1.0.3-glass.apk）
 ```
 
 ## 构建
@@ -43,9 +45,9 @@ cd pilil-compose
 
 ## 发布包
 
-`release/PiliL-1.0.2-glass.apk` 是当前收口版本的 release 构建（10,363,343 字节 / 约 9.9MB，SHA-256 `63db3b5199de61dbca9cf014a3e62feacf3ce782a7c3127d9b4e87af88b70f1a`，versionCode 102，使用 debug 签名，仅用于本地调试与效果演示），对应源码即本仓库的 `pilil-compose/`，可按上面的命令自行重建。它是基于第三方客户端的技术演示产物，请勿分发或商用。
+`release/PiliL-1.0.3-glass.apk` 是当前收口版本的 release 构建（10,363,731 字节 / 约 9.9MB，SHA-256 `f0a8791d7b33aae843b80da57cd4295d9b986d1e27c1a897d332800a90f504a7`，versionCode 103，使用 debug 签名，仅用于本地调试与效果演示），对应源码即本仓库的 `pilil-compose/`，可按上面的命令自行重建。它是基于第三方客户端的技术演示产物，请勿分发或商用。
 
-历史版本 `v1.0.1-glass`（10,362,711 字节，SHA-256 `4b2198e9c5bbce2ac100ed186ec2dede374056441bd9ec79e6d5fbeb5286e17f`）保留在 GitHub Release 页面，其 tag 仍指向旧提交，不再改写。
+历史版本 `v1.0.2-glass`（10,363,343 字节，SHA-256 `63db3b5199de61dbca9cf014a3e62feacf3ce782a7c3127d9b4e87af88b70f1a`）与 `v1.0.1-glass`（10,362,711 字节，SHA-256 `4b2198e9c5bbce2ac100ed186ec2dede374056441bd9ec79e6d5fbeb5286e17f`）保留在 GitHub Release 页面，其 tag 仍指向各自旧提交，不再改写。
 
 ## 验证与性能基线
 
@@ -60,7 +62,7 @@ cd pilil-compose
 - release 使用 debug 签名，未启用 R8 / 混淆。
 - Haze 共享离屏层显存成本 Haze 文档称约 25–33 MiB，未在设备上量化；仅在出现 OOM 或掉帧时降级（关闭 `HazeInputSharing` 或退回 `Performance` 模式）。
 - release 包无 WebView 调试套接字，CDP 回归脚本只能在 debug 包上运行。
-- 播放错误态与重试路径本轮未在 release 包上复测（构造故障时模拟器卡死），沿用上一轮 debug 包 CDP 验证结论。
+- 播放错误态与重试：`v1.0.2` 收口时因模拟器卡死未复测，沿用上一轮 debug 包 CDP 结论；`1.0.3` 新增的主备线路自动切换已验证 `playurl` 返回的 `backups` 字段及主/备线路经 `/api/stream` 均返回 HTTP 206，但未在设备上实际注入线路故障验证前端切换动画与进度恢复。
 
 ## 上游与说明
 

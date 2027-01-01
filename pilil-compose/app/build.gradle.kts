@@ -15,8 +15,8 @@ android {
         applicationId = "com.pilil.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 102
-        versionName = "1.0.2-glass"
+        versionCode = 103
+        versionName = "1.0.3-glass"
     }
 
     buildTypes {

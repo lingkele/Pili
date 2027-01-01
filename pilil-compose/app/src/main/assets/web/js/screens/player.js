@@ -553,13 +553,59 @@ function paintShell() {
 
 let gen = 0;
 let loadGuard = null;
+let backupUrls = [];
+let backupIdx = -1;
+let expectedSrc = '';
 
-/** 首帧长时间未就绪时兜底报错，避免一直停在「正在缓冲…」 */
+/** 主线路 + 上游签名备线；换源后按序回退，全部失败才进入错误态 */
+function setStreamSources(p) {
+  backupUrls = Array.isArray(p && p.backups) ? p.backups.filter(Boolean) : [];
+  backupIdx = -1;
+  return (p && p.url) || '';
+}
+
+function advanceBackup(my, v) {
+  if (my !== gen || !data) return false;
+  while (backupIdx + 1 < backupUrls.length) {
+    backupIdx++;
+    const u = backupUrls[backupIdx];
+    if (!u || u === expectedSrc) continue;
+    const pos = v.currentTime || 0;
+    const speed = (store.state.settings && store.state.settings.speed) || 1;
+    if (pos > 0.15) {
+      v.addEventListener('loadedmetadata', () => {
+        try { v.currentTime = pos; } catch (_) {}
+        v.playbackRate = speed;
+      }, { once: true });
+    }
+    expectedSrc = u;
+    v.src = u;
+    v.load();
+    setStageState('load');
+    armLoadGuard(my, v);
+    v.play().catch(() => { setStageState(null); syncPlayIcon(); });
+    return true;
+  }
+  return false;
+}
+
+function handleStreamFailure(my, v) {
+  clearTimeout(loadGuard);
+  if (my !== gen || !data) return;
+  if (v.getAttribute('src') !== expectedSrc) return;
+  if (advanceBackup(my, v)) {
+    toast('线路较慢，已切换备用线路');
+  } else {
+    setStageState('err');
+  }
+}
+
+/** 首帧长时间未就绪时切换备线，避免一直停在「正在缓冲…」 */
 function armLoadGuard(my, v, ms = 15000) {
   clearTimeout(loadGuard);
   loadGuard = setTimeout(() => {
     if (my !== gen) return;
-    if (v.getAttribute('src') && v.readyState < 2) setStageState('err');
+    if (v.getAttribute('src') && v.readyState < 2) handleStreamFailure(my, v);
   }, ms);
 }
 
@@ -597,8 +643,11 @@ function renderDemo(id) {
   v.loop = false;
   v.poster = './assets/poster.jpg';
   v.dataset.stillDone = '';
+  backupUrls = [];
+  backupIdx = -1;
+  expectedSrc = './assets/demo.mp4';
   if (!/demo\.mp4/.test(v.getAttribute('src') || '')) {
-    v.src = './assets/demo.mp4';
+    v.src = expectedSrc;
     v.load();
   }
   setStageState(null);
@@ -612,6 +661,9 @@ function renderDemo(id) {
 async function openReal(id) {
   const my = gen;
   clearTimeout(loadGuard);
+  backupUrls = [];
+  backupIdx = -1;
+  expectedSrc = '';
   data = blankVideo(id);
   const v = $('#video');
   v.pause();
@@ -647,7 +699,8 @@ async function openReal(id) {
       data.accept = p.accept || [];
       data.acceptQn = p.acceptQn || [];
       data.qn = p.quality;
-      v.src = p.url;
+      expectedSrc = setStreamSources(p);
+      v.src = expectedSrc;
       v.poster = data.cover;
       v.load();
       restorePosition();
@@ -1204,9 +1257,7 @@ function bindPlayer() {
     }, 1600);
   });
   v.addEventListener('error', () => {
-    clearTimeout(loadGuard);
-    if (!data || !v.getAttribute('src')) return;
-    setStageState('err');
+    handleStreamFailure(gen, v);
   });
   const retry = $('#pstageRetry');
   if (retry) retry.addEventListener('click', () => {
@@ -1416,7 +1467,8 @@ async function switchQuality(qn, label) {
       if (!wasPaused) v.play().catch(() => {});
     }, { once: true });
     setStageState('load');
-    v.src = p.url;
+    expectedSrc = setStreamSources(p);
+    v.src = expectedSrc;
     v.load();
     armLoadGuard(gen, v);
     toast('已切换到 ' + shownLabel);

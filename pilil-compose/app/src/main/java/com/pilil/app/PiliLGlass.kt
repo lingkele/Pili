@@ -115,8 +115,9 @@ private val BottomTabs: List<Triple<String, String, Pair<ImageVector, ImageVecto
 
 /**
  * 路线 A：WebView 只负责滚动内容，顶栏/底栏前景与玻璃均由 Compose 绘制。
- * hazeSource 挂在包裹 WebView 的外层容器上；inputSharing = Always 让 WebView
- * 只渲染一次到共享离屏层，两块玻璃共同采样，避免每帧重放导致的掉帧与闪烁。
+ * hazeSource 挂在包裹 WebView 的外层容器上；inputSharing = Auto 在有两块及以上
+ * 玻璃共同采样时让 WebView 只渲染一次到共享离屏层，避免每帧重放导致的掉帧与闪烁；
+ * 播放页等无玻璃/单玻璃场景自动释放离屏层，省去常驻的 25–33 MiB 峰值显存。
  */
 @Composable
 fun PiliLGlassScreen(
@@ -181,7 +182,7 @@ fun PiliLGlassScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(state = hazeState, inputSharing = HazeInputSharing.Always),
+                .hazeSource(state = hazeState, inputSharing = HazeInputSharing.Auto),
         ) {
             AndroidView(
                 factory = { onCreateContainer() },
